@@ -8,6 +8,14 @@
   const CDN = 'https://abs.twimg.com/responsive-web/client-web/';
   const ORIGIN = () => (typeof location !== 'undefined' && location.origin) || 'https://x.com';
 
+  // Firefox content scripts run in their own JS realm: the bare TextEncoder / Uint8Array
+  // intrinsics belong to that realm, and the page's WebCrypto rejects typed arrays from
+  // a different realm ("Permission denied to access property 'constructor'",
+  // Mozilla bug 1681809). Prefer the page realm's constructors; in Chrome they resolve
+  // to the same globals, so this is harmless there.
+  const TextEncoderCtor = (typeof window !== 'undefined' && window.TextEncoder) || TextEncoder;
+  const Uint8ArrayCtor = (typeof window !== 'undefined' && window.Uint8Array) || Uint8Array;
+
   const IMMERSIVE_FEATURES = [
     'rweb_video_screen_enabled', 'rweb_cashtags_enabled', 'profile_label_improvements_pcf_label_in_post_enabled',
     'responsive_web_profile_redirect_enabled', 'rweb_tipjar_consumption_enabled', 'verified_phone_label_enabled',
@@ -277,7 +285,7 @@
       timeNow = timeNow ?? Math.floor((Date.now() - 1682924400 * 1000) / 1000);
       const timeBytes = [timeNow & 0xff, (timeNow >> 8) & 0xff, (timeNow >> 16) & 0xff, (timeNow >> 24) & 0xff];
       const data = `${method}!${path}!${timeNow}${TX_KEYWORD}${animationKey}`;
-      const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(data)));
+      const hash = new Uint8ArrayCtor(await crypto.subtle.digest('SHA-256', new TextEncoderCtor().encode(data)));
       const rnd = randomNum ?? Math.floor(Math.random() * 256);
       const bytes = [...keyBytes, ...timeBytes, ...Array.from(hash.slice(0, 16)), TX_EXTRA_BYTE];
       return bytesToBase64([rnd, ...bytes.map((b) => b ^ rnd)]).replace(/=/g, '');

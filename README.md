@@ -14,16 +14,54 @@ anywhere except x.com.
 > Unofficial. Not affiliated with or endorsed by X Corp. It relies on X's private web API,
 > which can change at any time.
 
-## Install (Chrome, Edge or Brave)
+## Install (Firefox)
 
-1. Download **`x-related-video-feed.zip`** from the [latest release](../../releases/latest) and unzip it.
-2. Open `chrome://extensions` (Edge: `edge://extensions`).
-3. Turn on **Developer mode** (top-right toggle; in Edge it's on the left).
-4. Click **Load unpacked** and pick the unzipped folder (the one that contains `manifest.json`).
-5. Reload any x.com tabs you already had open.
+This is the Firefox port of the extension (the Chrome version lives in
+[the original repo](https://github.com/THEYAKUZI/x-related-video-feed)).
 
-To update later, download the new ZIP, replace the folder, and click the reload icon on the
-extension's card in `chrome://extensions`.
+1. Unzip **`x-related-video-feed-firefox.zip`** from the [latest release](../../releases/latest)
+   (or clone this repo).
+2. In Firefox, open `about:debugging#/runtime/this-firefox`.
+3. Click **Load Temporary Add-on…** and pick the folder that contains `manifest.json`
+   (or the `manifest.json` file itself).
+4. The add-on loads right away. Reload any x.com tabs you already had open.
+
+> Add-ons loaded from `about:debugging` are temporary and disappear when Firefox
+> restarts — that's normal for development. For a permanent install you need a signed XPI
+> (Mozilla's [self-distribution signing](https://addons.mozilla.org/en-US/developers/docs/publish/sign/)
+> or an unlisted AMO listing).
+
+> Publishing to AMO? Set `browser_specific_settings.gecko.id` in `manifest.json` to an id
+> you control (the placeholder `xrf@theyakuzi.dev` is fine for local testing; the id is
+> permanent once an add-on is published).
+
+### Firefox porting notes
+
+- `background.js` runs as a **non-persistent event page**: Firefox doesn't support the MV3
+  `service_worker` background ([bug 1573659](https://bugzilla.mozilla.org/show_bug.cgi?id=1573659)),
+  so the manifest declares `background.scripts`.
+- Extension APIs are used via the **`browser` namespace** (Firefox's WebExtension API),
+  not the `chrome` shim: `browser.action`, `browser.tabs`, `browser.storage`,
+  `browser.runtime.onMessage`.
+- The **`activeTab` permission is supported in Firefox**, so `tab.url` is readable in the
+  toolbar-click handler after a click or the Alt+Shift+V shortcut — the "reload the stale
+  tab, otherwise open bookmarks" fallback works the same as in Chrome.
+- Content-script `fetch()` calls to `abs.twimg.com` (X's CDN, for the request-signing
+  script) work because X's CDN sends `Access-Control-Allow-Origin: *`. In Firefox,
+  content-script requests are treated as coming from the page's origin, so CORS applies
+  exactly as it would for x.com itself.
+- Firefox content scripts run in a separate JS realm: bare `TextEncoder` / `Uint8Array`
+  intrinsics are content-realm, while `crypto` is the page's WebCrypto. Passing a
+  content-realm typed array to it throws `Permission denied to access property
+  "constructor"` ([bug 1681809](https://bugzilla.mozilla.org/show_bug.cgi?id=1681809)),
+  so `src/xapi.js` builds the signature with the page realm's constructors
+  (`window.TextEncoder`, `window.Uint8Array`).
+- `strict_min_version` is set to `109.0` (first MV3-capable Firefox). Raise it if you want
+  to require a newer Firefox.
+- `data_collection_permissions.required: ["none"]` declares that the add-on collects or
+  transmits no data (required by AMO for new Firefox add-ons since 2025-11-03). The
+  built-in consent UI only exists in Firefox 140+ / Android 142+, so if you raise
+  `strict_min_version` to 140/142, every install shows that UI instead.
 
 ## Use
 

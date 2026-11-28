@@ -101,7 +101,8 @@
     else player().toast('Scroll to a video post first (or open one), then try again.');
   }
 
-  chrome.runtime.onMessage.addListener((msg) => {
+  // Firefox exposes the WebExtension APIs on `browser`.
+  browser.runtime.onMessage.addListener((msg) => {
     if (msg && msg.type === 'xrf-open-from-page') openFromPage();
   });
 })();

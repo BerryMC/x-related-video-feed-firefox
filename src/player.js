@@ -44,11 +44,12 @@
 
   // ---- settings (remembered between sessions) ----
   const settings = { muted: false, autoNext: false };
+  // Firefox exposes the WebExtension APIs on `browser`.
   try {
-    chrome.storage.local.get('xrfSettings').then((r) => Object.assign(settings, r?.xrfSettings || {})).catch(() => {});
+    browser.storage.local.get('xrfSettings').then((r) => Object.assign(settings, r?.xrfSettings || {})).catch(() => {});
   } catch { /* storage unavailable: use defaults */ }
   function saveSettings() {
-    try { chrome.storage.local.set({ xrfSettings: { ...settings } }).catch(() => {}); } catch { /* ignore */ }
+    try { browser.storage.local.set({ xrfSettings: { ...settings } }).catch(() => {}); } catch { /* ignore */ }
   }
 
   // ---- toast (also usable when the player is closed) ----

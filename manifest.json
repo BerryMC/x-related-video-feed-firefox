@@ -10,6 +10,15 @@
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "xrf@theyakuzi.dev",
+      "strict_min_version": "109.0",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
+    }
+  },
   "action": {
     "default_title": "Open the related-video feed for this post (Alt+Shift+V)",
     "default_icon": {
@@ -23,7 +32,7 @@
       "description": "Open the related-video feed for the current post"
     }
   },
-  "background": { "service_worker": "background.js" },
+  "background": { "scripts": ["background.js"] },
   "permissions": ["storage", "activeTab"],
   "content_scripts": [
     {
